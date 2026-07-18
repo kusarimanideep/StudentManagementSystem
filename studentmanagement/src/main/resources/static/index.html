@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="EduSphere — Secure Student Management System with RBAC">
+    <title>EduSphere | Student Management System</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <a href="#main-content" class="skip-link">Skip to main content</a>
+
+    <!-- ========== LOGIN + MFA ========== -->
+    <div class="login-overlay" id="login-overlay" style="display: flex;" role="dialog" aria-labelledby="login-title" aria-modal="true">
+        <div class="login-card" id="login-step-credentials">
+            <div class="login-header">
+                <i class="fa-solid fa-graduation-cap login-logo" aria-hidden="true"></i>
+                <h2 id="login-title">Welcome to EduSphere</h2>
+                <p>Secure sign-in with multi-factor authentication</p>
+            </div>
+            <form id="login-form" novalidate>
+                <div class="form-group">
+                    <label for="login-username">Username</label>
+                    <div class="input-wrapper">
+                        <i class="fa-regular fa-user" aria-hidden="true"></i>
+                        <input type="text" id="login-username" required autocomplete="username" placeholder="e.g. superadmin, admin, faculty, student">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="login-password">Password</label>
+                    <div class="input-wrapper">
+                        <i class="fa-solid fa-lock" aria-hidden="true"></i>
+                        <input type="password" id="login-password" required autocomplete="current-password" placeholder="••••••••">
+                    </div>
+                </div>
+                <div class="login-error-text" id="login-error-msg" role="alert">Invalid username or password</div>
+                <button type="submit" class="btn btn-primary btn-block">Continue to Verification</button>
+            </form>
+            <div class="demo-creds">
+                <h4>Demo Credentials</h4>
+                <div class="cred-row"><span>Super Admin:</span> <code>superadmin</code> / <code>super123</code></div>
+                <div class="cred-row"><span>Admin Staff:</span> <code>admin</code> / <code>admin123</code></div>
+                <div class="cred-row"><span>Faculty:</span> <code>faculty</code> / <code>faculty123</code></div>
+                <div class="cred-row"><span>Student:</span> <code>student</code> / <code>student123</code></div>
+                <p class="mfa-hint">MFA demo code: <code>123456</code></p>
+            </div>
+        </div>
+
+        <div class="login-card mfa-card" id="login-step-mfa" style="display: none;">
+            <div class="login-header">
+                <div class="mfa-icon-wrap"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i></div>
+                <h2>Two-Factor Verification</h2>
+                <p>Enter the 6-digit code from your authenticator app</p>
+            </div>
+            <form id="mfa-form" novalidate>
+                <div class="otp-inputs" role="group" aria-label="One-time password">
+                    <input type="text" maxlength="1" class="otp-digit" inputmode="numeric" pattern="[0-9]" aria-label="Digit 1">
+                    <input type="text" maxlength="1" class="otp-digit" inputmode="numeric" pattern="[0-9]" aria-label="Digit 2">
+                    <input type="text" maxlength="1" class="otp-digit" inputmode="numeric" pattern="[0-9]" aria-label="Digit 3">
+                    <input type="text" maxlength="1" class="otp-digit" inputmode="numeric" pattern="[0-9]" aria-label="Digit 4">
+                    <input type="text" maxlength="1" class="otp-digit" inputmode="numeric" pattern="[0-9]" aria-label="Digit 5">
+                    <input type="text" maxlength="1" class="otp-digit" inputmode="numeric" pattern="[0-9]" aria-label="Digit 6">
+                </div>
+                <div class="login-error-text" id="mfa-error-msg" role="alert">Invalid verification code</div>
+                <button type="submit" class="btn btn-primary btn-block">Verify &amp; Sign In</button>
+                <button type="button" class="btn btn-secondary btn-block" id="btn-mfa-back">Back to Login</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- ========== APP SHELL ========== -->
+    <div class="app-container" id="app-shell" style="display: none;">
+        <button class="mobile-menu-toggle" id="btn-mobile-menu" aria-label="Toggle navigation" aria-expanded="false">
+            <i class="fa-solid fa-bars"></i>
+        </button>
+
+        <aside class="sidebar" id="sidebar" aria-label="Primary navigation">
+            <div class="logo-area">
+                <i class="fa-solid fa-graduation-cap logo-icon" aria-hidden="true"></i>
+                <span class="logo-text">EduSphere</span>
+            </div>
+            <nav class="nav-links" id="nav-links" role="navigation"></nav>
+            <div class="sidebar-footer">
+                <p>v2.0.0 · RBAC Enabled</p>
+            </div>
+        </aside>
+
+        <main class="main-content" id="main-content" tabindex="-1">
+            <header class="top-bar">
+                <div class="header-title">
+                    <h1 id="page-title">Dashboard</h1>
+                    <p id="page-subtitle">Overview</p>
+                </div>
+                <div class="top-bar-actions">
+                    <button class="btn-icon view-toggle-btn" id="btn-view-toggle" title="Toggle desktop/mobile preview" aria-label="Toggle view mode">
+                        <i class="fa-solid fa-mobile-screen-button"></i>
+                    </button>
+                    <div class="user-profile">
+                        <div class="user-details-header">
+                            <span class="user-name" id="display-username">User</span>
+                            <span class="role-badge" id="display-role">ROLE</span>
+                        </div>
+                        <div class="avatar" id="display-avatar" aria-hidden="true">U</div>
+                    </div>
+                </div>
+            </header>
+
+            <div class="view-frame" id="view-frame">
+                <!-- ===== SUPER ADMIN VIEWS ===== -->
+                <section class="view-panel" id="view-dashboard-super" data-view="dashboard-super">
+                    <div class="stats-grid">
+                        <div class="stat-card"><div class="stat-icon bg-purple"><i class="fa-solid fa-users-gear"></i></div><div class="stat-info"><h3>Active Users</h3><p class="stat-value">1,248</p></div></div>
+                        <div class="stat-card"><div class="stat-icon bg-blue"><i class="fa-solid fa-server"></i></div><div class="stat-info"><h3>System Uptime</h3><p class="stat-value text-green">99.97%</p></div></div>
+                        <div class="stat-card"><div class="stat-icon bg-green"><i class="fa-solid fa-shield-check"></i></div><div class="stat-info"><h3>Security Score</h3><p class="stat-value">A+</p></div></div>
+                        <div class="stat-card"><div class="stat-icon bg-orange"><i class="fa-solid fa-indian-rupee-sign"></i></div><div class="stat-info"><h3>Budget Utilized</h3><p class="stat-value" id="super-budget-pct">—</p></div></div>
+                    </div>
+                    <div class="panel-grid two-col">
+                        <div class="data-section"><h3 class="section-title"><i class="fa-solid fa-clock-rotate-left"></i> Recent Audit Events</h3><div id="super-recent-audit"></div></div>
+                        <div class="data-section"><h3 class="section-title"><i class="fa-solid fa-sliders"></i> System Settings</h3>
+                            <div class="settings-list">
+                                <label class="toggle-row"><span>Enforce MFA for all roles</span><input type="checkbox" checked disabled></label>
+                                <label class="toggle-row"><span>Session timeout (30 min)</span><input type="checkbox" checked disabled></label>
+                                <label class="toggle-row"><span>Audit log retention (365 days)</span><input type="checkbox" checked disabled></label>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="view-panel" id="view-permission-matrix" data-view="permission-matrix">
+                    <div class="data-section">
+                        <div class="table-header"><h3 class="section-title"><i class="fa-solid fa-table-cells"></i> User Permission Matrix</h3><button class="btn btn-secondary btn-sm" disabled><i class="fa-solid fa-floppy-disk"></i> Save Matrix</button></div>
+                        <div class="table-container"><table class="data-table dense-table" id="permission-matrix-table"><thead><tr><th>Module</th><th>Super Admin</th><th>Admin Staff</th><th>Faculty</th><th>Student</th></tr></thead><tbody></tbody></table></div>
+                    </div>
+                </section>
+
+                <section class="view-panel" id="view-budget-overview" data-view="budget-overview">
+                    <div class="stats-grid" id="budget-stats"></div>
+                    <div class="data-section"><h3 class="section-title"><i class="fa-solid fa-chart-pie"></i> Budget by Category</h3><div class="budget-bars" id="budget-bars"></div></div>
+                </section>
+
+                <section class="view-panel" id="view-audit-log" data-view="audit-log">
+                    <div class="data-section">
+                        <div class="table-header">
+                            <h3 class="section-title"><i class="fa-solid fa-list-check"></i> Audit Trail Log <span class="badge-readonly">Read-Only</span></h3>
+                            <div class="search-box"><i class="fa-solid fa-magnifying-glass"></i><input type="search" id="audit-search" placeholder="Filter by user or action..." aria-label="Filter audit log"></div>
+                        </div>
+                        <div class="table-container"><table class="data-table dense-table audit-table" id="audit-log-table"><thead><tr><th>User</th><th>Timestamp</th><th>IP Address</th><th>Action</th></tr></thead><tbody></tbody></table></div>
+                    </div>
+                </section>
+
+                <section class="view-panel" id="view-ip-whitelist" data-view="ip-whitelist">
+                    <div class="data-section">
+                        <div class="table-header"><h3 class="section-title"><i class="fa-solid fa-network-wired"></i> IP Whitelisting</h3><button class="btn btn-primary btn-sm" id="btn-add-ip"><i class="fa-solid fa-plus"></i> Add Rule</button></div>
+                        <div class="table-container"><table class="data-table" id="ip-whitelist-table"><thead><tr><th>Label</th><th>CIDR Range</th><th>Status</th><th>Actions</th></tr></thead><tbody></tbody></table></div>
+                    </div>
+                </section>
+
+                <!-- ===== ADMIN STAFF VIEWS ===== -->
+                <section class="view-panel" id="view-dashboard-staff" data-view="dashboard-staff">
+                    <div class="stats-grid">
+                        <div class="stat-card"><div class="stat-icon bg-purple"><i class="fa-solid fa-user-plus"></i></div><div class="stat-info"><h3>Enrollments Today</h3><p class="stat-value">12</p></div></div>
+                        <div class="stat-card"><div class="stat-icon bg-green"><i class="fa-solid fa-money-bill-wave"></i></div><div class="stat-info"><h3>Payments Today</h3><p class="stat-value">₹1.2L</p></div></div>
+                        <div class="stat-card"><div class="stat-icon bg-blue"><i class="fa-solid fa-calendar-check"></i></div><div class="stat-info"><h3>Attendance Rate</h3><p class="stat-value">91.4%</p></div></div>
+                    </div>
+                    <div class="quick-actions-grid">
+                        <button class="quick-action-card" data-nav="enrollment-wizard"><i class="fa-solid fa-wand-magic-sparkles"></i><span>Enrollment Wizard</span></button>
+                        <button class="quick-action-card" data-nav="fee-terminal"><i class="fa-solid fa-credit-card"></i><span>Fee Terminal</span></button>
+                        <button class="quick-action-card" data-nav="attendance-overview"><i class="fa-solid fa-clipboard-user"></i><span>Attendance</span></button>
+                        <button class="quick-action-card" data-nav="profile-editor"><i class="fa-solid fa-id-card"></i><span>Profile Editor</span></button>
+                    </div>
+                </section>
+
+                <section class="view-panel" id="view-enrollment-wizard" data-view="enrollment-wizard">
+                    <div class="wizard-progress" id="wizard-progress"></div>
+                    <div class="data-section wizard-body">
+                        <div class="wizard-step" data-step="0">
+                            <h3>Step 1 — Personal Information</h3>
+                            <div class="form-grid">
+                                <div class="form-group"><label>Full Name</label><input type="text" placeholder="Student full name"></div>
+                                <div class="form-group"><label>Date of Birth</label><input type="date"></div>
+                                <div class="form-group"><label>Guardian Name</label><input type="text" placeholder="Parent / guardian"></div>
+                                <div class="form-group"><label>Contact Phone</label><input type="tel" placeholder="+91 ..."></div>
+                            </div>
+                        </div>
+                        <div class="wizard-step" data-step="1" style="display:none"><h3>Step 2 — Academic History</h3>
+                            <div class="form-grid">
+                                <div class="form-group"><label>Previous School</label><input type="text"></div>
+                                <div class="form-group"><label>Last Grade Completed</label><select><option>Grade 9</option><option>Grade 10</option></select></div>
+                                <div class="form-group full-width"><label>Transfer Certificate #</label><input type="text"></div>
+                            </div>
+                        </div>
+                        <div class="wizard-step" data-step="2" style="display:none"><h3>Step 3 — Document Upload</h3>
+                            <div class="upload-grid">
+                                <div class="upload-zone"><i class="fa-solid fa-cloud-arrow-up"></i><p>Birth Certificate</p><span>PDF, JPG — max 5MB</span><input type="file" aria-label="Upload birth certificate"></div>
+                                <div class="upload-zone"><i class="fa-solid fa-cloud-arrow-up"></i><p>Previous Report Card</p><span>PDF — max 5MB</span><input type="file" aria-label="Upload report card"></div>
+                                <div class="upload-zone verified"><i class="fa-solid fa-circle-check"></i><p>Photo ID</p><span>Verified ✓</span></div>
+                            </div>
+                        </div>
+                        <div class="wizard-step" data-step="3" style="display:none"><h3>Step 4 — Seat Allocation</h3><div class="seat-map" id="seat-map"></div></div>
+                        <div class="wizard-step" data-step="4" style="display:none"><h3>Step 5 — Review &amp; Submit</h3><div class="review-summary"><p>All sections complete. Submit to finalize enrollment.</p><ul id="wizard-review-list"></ul></div></div>
+                        <div class="wizard-nav"><button class="btn btn-secondary" id="wizard-prev" disabled>Previous</button><button class="btn btn-primary" id="wizard-next">Next</button></div>
+                    </div>
+                </section>
+
+                <section class="view-panel" id="view-fee-terminal" data-view="fee-terminal">
+                    <div class="panel-grid two-col">
+                        <div class="data-section">
+                            <h3 class="section-title"><i class="fa-solid fa-cash-register"></i> Fee Payment Terminal</h3>
+                            <form id="fee-terminal-form" class="form-grid">
+                                <div class="form-group"><label>Student ID</label><input type="text" placeholder="STU-1001"></div>
+                                <div class="form-group"><label>Invoice</label><select id="fee-invoice-select"></select></div>
+                                <div class="form-group"><label>Amount (₹)</label><input type="number" id="fee-amount" readonly></div>
+                                <div class="form-group full-width"><label>Payment Method</label>
+                                    <div class="payment-methods">
+                                        <label class="pay-method active"><input type="radio" name="paymethod" value="card" checked><i class="fa-brands fa-cc-stripe"></i> Card</label>
+                                        <label class="pay-method"><input type="radio" name="paymethod" value="paypal"><i class="fa-brands fa-paypal"></i> PayPal</label>
+                                        <label class="pay-method"><input type="radio" name="paymethod" value="upi"><i class="fa-solid fa-mobile"></i> UPI</label>
+                                    </div>
+                                </div>
+                                <button type="submit" class="btn btn-primary full-width"><i class="fa-solid fa-lock"></i> Process Secure Payment</button>
+                            </form>
+                        </div>
+                        <div class="data-section"><h3 class="section-title">Recent Transactions</h3><div id="recent-transactions"></div></div>
+                    </div>
+                </section>
+
+                <section class="view-panel" id="view-attendance-overview" data-view="attendance-overview">
+                    <div class="attendance-toolbar">
+                        <div class="stat-pills"><span class="pill present">Present: <strong id="att-present">0</strong></span><span class="pill absent">Absent: <strong id="att-absent">0</strong></span><span class="pill late">Late: <strong id="att-late">0</strong></span></div>
+                        <div class="attendance-filters">
+                            <input type="text" id="attendance-course-input" placeholder="Course (e.g. Computer Science)" aria-label="Filter by course">
+                            <input type="date" id="attendance-date-input" aria-label="Attendance date">
+                            <button class="btn btn-secondary btn-sm" id="btn-load-roster"><i class="fa-solid fa-rotate"></i> Load Roster</button>
+                        </div>
+                    </div>
+                    <div class="data-section">
+                        <div class="table-container"><table class="data-table" id="attendance-table"><thead><tr><th>Student</th><th>Course</th><th>Mark</th></tr></thead><tbody></tbody></table></div>
+                        <div class="modal-actions" style="justify-content:flex-end;padding-top:1rem;"><button class="btn btn-primary" id="btn-save-attendance"><i class="fa-solid fa-floppy-disk"></i> Save Attendance</button></div>
+                    </div>
+                </section>
+
+                <section class="view-panel" id="view-profile-editor" data-view="profile-editor">
+                    <div class="data-section">
+                        <h3 class="section-title"><i class="fa-solid fa-address-card"></i> Demographic Profile Editor</h3>
+                        <form class="form-grid" id="profile-editor-form">
+                            <div class="form-group"><label>Student Name</label><input type="text" value="Aarav Mehta"></div>
+                            <div class="form-group"><label>Student ID</label><input type="text" value="STU-1001" readonly></div>
+                            <div class="form-group"><label>Grade / Section</label><input type="text" value="10-A"></div>
+                            <div class="form-group"><label>Date of Birth</label><input type="date" value="2010-05-14"></div>
+                            <div class="form-group"><label>Gender</label><select><option>Male</option><option>Female</option><option>Other</option></select></div>
+                            <div class="form-group"><label>Blood Group</label><select><option>O+</option><option>A+</option><option>B+</option></select></div>
+                            <div class="form-group full-width"><label>Address</label><textarea rows="2">42 Park Street, Mumbai, MH 400001</textarea></div>
+                            <div class="form-group"><label>Guardian</label><input type="text" value="Raj Mehta"></div>
+                            <div class="form-group"><label>Emergency Contact</label><input type="tel" value="+91 98765 43210"></div>
+                            <div class="form-group full-width"><button type="submit" class="btn btn-primary"><i class="fa-solid fa-save"></i> Save Profile</button></div>
+                        </form>
+                    </div>
+                </section>
+
+                <!-- ===== FACULTY VIEWS ===== -->
+                <section class="view-panel" id="view-dashboard-teacher" data-view="dashboard-teacher">
+                    <div class="stats-grid">
+                        <div class="stat-card"><div class="stat-icon bg-purple"><i class="fa-solid fa-users"></i></div><div class="stat-info"><h3>My Students</h3><p class="stat-value">5</p></div></div>
+                        <div class="stat-card"><div class="stat-icon bg-blue"><i class="fa-solid fa-book"></i></div><div class="stat-info"><h3>Assignments Due</h3><p class="stat-value">2</p></div></div>
+                        <div class="stat-card"><div class="stat-icon bg-orange"><i class="fa-solid fa-triangle-exclamation"></i></div><div class="stat-info"><h3>Open Incidents</h3><p class="stat-value">1</p></div></div>
+                    </div>
+                </section>
+
+                <section class="view-panel" id="view-roster-grid" data-view="roster-grid">
+                    <div class="data-section"><div class="table-container"><table class="data-table" id="roster-table"><thead><tr><th>ID</th><th>Name</th><th>Grade</th><th>Attendance</th><th>GPA</th></tr></thead><tbody></tbody></table></div></div>
+                </section>
+
+                <section class="view-panel" id="view-gradebook" data-view="gradebook">
+                    <div class="gradebook-toolbar">
+                        <div class="gpa-widget"><span class="gpa-label">Class Avg GPA</span><span class="gpa-value" id="class-gpa">—</span></div>
+                        <button class="btn btn-secondary btn-sm"><i class="fa-solid fa-download"></i> Export CSV</button>
+                    </div>
+                    <div class="data-section gradebook-wrap"><div class="gradebook-scroll" id="gradebook-grid"></div></div>
+                </section>
+
+                <section class="view-panel" id="view-assignments" data-view="assignments">
+                    <div class="data-section">
+                        <div class="table-header"><h3 class="section-title"><i class="fa-solid fa-paper-plane"></i> Assignment Hub</h3><button class="btn btn-primary btn-sm" id="btn-new-assignment"><i class="fa-solid fa-plus"></i> New Assignment</button></div>
+                        <div class="assignment-cards" id="assignment-cards"></div>
+                    </div>
+                </section>
+
+                <section class="view-panel" id="view-incident-logger" data-view="incident-logger">
+                    <div class="panel-grid two-col">
+                        <div class="data-section">
+                            <h3 class="section-title"><i class="fa-solid fa-pen-to-square"></i> Log Incident</h3>
+                            <form class="form-grid" id="incident-form">
+                                <div class="form-group"><label>Student</label><select id="incident-student"></select></div>
+                                <div class="form-group"><label>Incident Type</label><select id="incident-type"><option>Tardiness</option><option>Disruption</option><option>Academic Integrity</option></select></div>
+                                <div class="form-group"><label>Severity</label><select id="incident-severity"><option>Low</option><option>Medium</option><option>High</option></select></div>
+                                <div class="form-group full-width"><label>Notes</label><textarea rows="3" id="incident-notes" placeholder="Describe the incident..."></textarea></div>
+                                <button type="submit" class="btn btn-primary">Submit Log</button>
+                            </form>
+                        </div>
+                        <div class="data-section"><h3 class="section-title">Recent Incidents</h3><div id="incident-list"></div></div>
+                    </div>
+                </section>
+
+                <!-- ===== STUDENT / PARENT VIEWS ===== -->
+                <section class="view-panel" id="view-dashboard-student" data-view="dashboard-student">
+                    <div class="welcome-banner"><h2>Welcome back, <span id="student-dashboard-name">Student</span></h2><p>Term 2 · Grade 10-A · Attendance 94%</p></div>
+                    <div class="stats-grid">
+                        <div class="stat-card"><div class="stat-icon bg-purple"><i class="fa-solid fa-star"></i></div><div class="stat-info"><h3>Current GPA</h3><p class="stat-value" id="student-gpa">—</p></div></div>
+                        <div class="stat-card"><div class="stat-icon bg-green"><i class="fa-solid fa-calendar-check"></i></div><div class="stat-info"><h3>Attendance</h3><p class="stat-value">94%</p></div></div>
+                        <div class="stat-card"><div class="stat-icon bg-orange"><i class="fa-solid fa-file-invoice"></i></div><div class="stat-info"><h3>Pending Fees</h3><p class="stat-value" id="student-pending">—</p></div></div>
+                    </div>
+                </section>
+
+                <section class="view-panel" id="view-report-cards" data-view="report-cards">
+                    <div class="data-section">
+                        <div class="report-card-header"><div><h3 id="report-term">Report Card</h3><p>GPA: <strong id="report-gpa">—</strong></p></div>
+                            <button class="btn btn-primary" id="btn-download-report"><i class="fa-solid fa-file-pdf"></i> Download Report Card</button>
+                        </div>
+                        <div class="table-container"><table class="data-table" id="report-card-table"><thead><tr><th>Subject</th><th>Score</th><th>Grade</th><th>Teacher</th></tr></thead><tbody></tbody></table></div>
+                    </div>
+                </section>
+
+                <section class="view-panel" id="view-attendance-calendar" data-view="attendance-calendar">
+                    <div class="data-section">
+                        <h3 class="section-title"><i class="fa-solid fa-calendar-days"></i> Attendance Trends</h3>
+                        <div class="calendar-legend"><span class="legend-item present">Present</span><span class="legend-item late">Late</span><span class="legend-item absent">Absent</span></div>
+                        <div class="attendance-calendar" id="attendance-calendar-grid"></div>
+                    </div>
+                </section>
+
+                <section class="view-panel" id="view-financial-ledger" data-view="financial-ledger">
+                    <div class="data-section">
+                        <div class="table-header"><h3 class="section-title"><i class="fa-solid fa-receipt"></i> Financial Ledger</h3></div>
+                        <div class="table-container"><table class="data-table" id="invoice-table"><thead><tr><th>Invoice</th><th>Date</th><th>Description</th><th>Amount</th><th>Status</th><th>Receipt</th></tr></thead><tbody></tbody></table></div>
+                    </div>
+                </section>
+
+                <section class="view-panel" id="view-billing-checkout" data-view="billing-checkout">
+                    <div class="checkout-layout">
+                        <div class="checkout-summary data-section">
+                            <h3>Payment Summary</h3>
+                            <div class="checkout-line"><span>Outstanding Balance</span><strong id="checkout-balance">₹0</strong></div>
+                            <div class="checkout-line"><span>Processing Fee</span><strong>₹0</strong></div>
+                            <div class="checkout-total"><span>Total Due</span><strong id="checkout-total">₹0</strong></div>
+                        </div>
+                        <div class="checkout-form data-section">
+                            <h3><i class="fa-solid fa-lock"></i> Secure Checkout</h3>
+                            <form id="checkout-form">
+                                <div class="form-group"><label>Card Number</label><input type="text" placeholder="4242 4242 4242 4242" inputmode="numeric"></div>
+                                <div class="form-grid">
+                                    <div class="form-group"><label>Expiry</label><input type="text" placeholder="MM/YY"></div>
+                                    <div class="form-group"><label>CVC</label><input type="text" placeholder="123"></div>
+                                </div>
+                                <div class="secure-badge"><i class="fa-solid fa-shield-halved"></i> 256-bit SSL · PCI Compliant</div>
+                                <button type="submit" class="btn btn-primary btn-block"><i class="fa-brands fa-stripe"></i> Pay Securely</button>
+                            </form>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="view-panel" id="view-announcements" data-view="announcements">
+                    <div class="announcement-feed" id="announcement-feed"></div>
+                </section>
+
+                <!-- ===== SHARED MODULES ===== -->
+                <section class="view-panel" id="view-admissions" data-view="admissions">
+                    <div class="data-section"><p class="view-desc">Manage admissions pipeline — use the Enrollment Wizard for new applications.</p>
+                        <button class="btn btn-primary" data-nav="enrollment-wizard"><i class="fa-solid fa-wand-magic-sparkles"></i> Open Enrollment Wizard</button>
+                    </div>
+                </section>
+
+                <section class="view-panel" id="view-communications" data-view="communications">
+                    <div class="comms-layout">
+                        <div class="comms-sidebar data-section">
+                            <div class="comms-tabs" role="tablist">
+                                <button class="comms-tab active" data-comms="inbox" role="tab">Inbox</button>
+                                <button class="comms-tab" data-comms="broadcast" role="tab">Broadcast</button>
+                                <button class="comms-tab" data-comms="push" role="tab">Push</button>
+                            </div>
+                            <div class="comms-panel" id="comms-inbox">
+                                <div class="inbox-list" id="inbox-list"></div>
+                            </div>
+                            <div class="comms-panel" id="comms-broadcast" style="display:none">
+                                <form class="broadcast-form">
+                                    <div class="form-group"><label>Channel</label><select><option>Email</option><option>SMS</option><option>Both</option></select></div>
+                                    <div class="form-group"><label>Recipients</label><select><option>All Parents</option><option>Grade 10</option><option>Staff Only</option></select></div>
+                                    <div class="form-group"><label>Subject</label><input type="text"></div>
+                                    <div class="form-group"><label>Message</label><textarea rows="4"></textarea></div>
+                                    <button type="button" class="btn btn-primary btn-sm"><i class="fa-solid fa-paper-plane"></i> Send Broadcast</button>
+                                </form>
+                            </div>
+                            <div class="comms-panel" id="comms-push" style="display:none">
+                                <form class="broadcast-form">
+                                    <div class="form-group"><label>Notification Title</label><input type="text"></div>
+                                    <div class="form-group"><label>Body</label><textarea rows="3"></textarea></div>
+                                    <div class="form-group"><label>Target App</label><select><option>Parent App</option><option>Student App</option><option>Staff App</option></select></div>
+                                    <button type="button" class="btn btn-primary btn-sm"><i class="fa-solid fa-bell"></i> Schedule Push</button>
+                                </form>
+                            </div>
+                        </div>
+                        <div class="comms-chat data-section" id="chat-panel">
+                            <div class="chat-header"><strong id="chat-with">Select a conversation</strong></div>
+                            <div class="chat-messages" id="chat-messages"></div>
+                            <div class="chat-input"><input type="text" placeholder="Type a message..." aria-label="Message input"><button class="btn btn-primary btn-sm"><i class="fa-solid fa-paper-plane"></i></button></div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ===== USER / ACCOUNT MANAGEMENT ===== -->
+                <section class="view-panel" id="view-user-management" data-view="user-management">
+                    <div class="panel-grid two-col">
+                        <div class="data-section">
+                            <h3 class="section-title"><i class="fa-solid fa-user-plus"></i> Create Account</h3>
+                            <p class="view-desc">New accounts get a temporary password and must change it on first login.</p>
+                            <form class="form-grid" id="create-user-form">
+                                <div class="form-group"><label>Full Name</label><input type="text" id="new-user-fullname" required placeholder="e.g. Meera Nair"></div>
+                                <div class="form-group"><label>Username <span style="color:var(--text-muted);font-weight:400;">(auto-filled from name, editable)</span></label><input type="text" id="new-user-username" required placeholder="e.g. meera.nair"></div>
+                                <div class="form-group"><label>Initial Password</label><input type="text" id="new-user-password" required minlength="6" placeholder="Set a password to hand to them"></div>
+                                <div class="form-group"><label>Email</label><input type="email" id="new-user-email" placeholder="e.g. meera@example.com"></div>
+                                <div class="form-group"><label>Role</label>
+                                    <select id="new-user-role">
+                                        <option value="STUDENT">Student</option>
+                                        <option value="FACULTY">Faculty</option>
+                                        <option value="ADMIN">Admin Staff</option>
+                                        <option value="SUPER_ADMIN">Super Admin</option>
+                                    </select>
+                                </div>
+                                <div class="form-group full-width" id="new-user-course-group"><label>Course / Program <span style="color:var(--text-muted);font-weight:400;">(students only)</span></label><input type="text" id="new-user-course" placeholder="e.g. Computer Science"></div>
+                                <div class="form-group full-width"><button type="submit" class="btn btn-primary"><i class="fa-solid fa-user-plus"></i> Create Account &amp; Generate Password</button></div>
+                            </form>
+                            <div id="temp-password-box" class="temp-password-box" style="display:none;"></div>
+                        </div>
+                        <div class="data-section">
+                            <h3 class="section-title"><i class="fa-solid fa-users-gear"></i> All Accounts</h3>
+                            <div class="table-container"><table class="data-table dense-table" id="users-table"><thead><tr><th>Username</th><th>Full Name</th><th>Role</th><th>Status</th><th></th></tr></thead><tbody></tbody></table></div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ===== EXISTING STUDENT DIRECTORY ===== -->
+                <section class="view-panel active" id="view-students" data-view="students">
+                    <section class="stats-grid">
+                        <div class="stat-card"><div class="stat-icon bg-purple"><i class="fa-solid fa-user-graduate"></i></div><div class="stat-info"><h3>Total Students</h3><p class="stat-value" id="stat-total-students">0</p></div></div>
+                        <div class="stat-card"><div class="stat-icon bg-blue"><i class="fa-solid fa-book-open"></i></div><div class="stat-info"><h3>Active Courses</h3><p class="stat-value" id="stat-active-courses">0</p></div></div>
+                        <div class="stat-card"><div class="stat-icon bg-green"><i class="fa-solid fa-circle-check"></i></div><div class="stat-info"><h3>System Status</h3><p class="stat-value text-green">Online</p></div></div>
+                    </section>
+                    <section class="data-section">
+                        <div class="table-header">
+                            <div class="search-box"><i class="fa-solid fa-magnifying-glass"></i><input type="search" id="search-input" placeholder="Search by student name..." aria-label="Search students"></div>
+                            <button class="btn btn-primary" id="btn-open-add-modal"><i class="fa-solid fa-plus"></i> Add Student</button>
+                        </div>
+                        <div class="table-container">
+                            <table class="data-table" id="students-table"><thead><tr><th>ID</th><th>Name</th><th>Email</th><th>Course</th><th>Actions</th></tr></thead><tbody id="students-table-body"></tbody></table>
+                            <div class="loading-overlay" id="loading-spinner" style="display: none;"><div class="spinner"></div><p>Fetching records...</p></div>
+                            <div class="empty-state" id="empty-state" style="display: none;"><i class="fa-regular fa-folder-open"></i><h3>No Students Found</h3><p>Try adding a student or adjust your search query.</p></div>
+                        </div>
+                        <div class="pagination-footer"><span class="pagination-info" id="pagination-info">Showing 0 of 0 students</span><div class="pagination-controls" id="pagination-controls"></div></div>
+                    </section>
+                </section>
+            </div>
+        </main>
+
+        <nav class="mobile-bottom-nav" id="mobile-bottom-nav" aria-label="Mobile navigation"></nav>
+    </div>
+
+    <!-- Student Modal -->
+    <div class="modal-overlay" id="student-modal" style="display: none;" role="dialog" aria-modal="true">
+        <div class="modal-card">
+            <div class="modal-header"><h2 id="modal-title">Add New Student</h2><button class="btn-close" id="btn-close-modal" aria-label="Close">&times;</button></div>
+            <form id="student-form" novalidate>
+                <input type="hidden" id="student-id">
+                <div class="form-group"><label for="student-name">Full Name</label><div class="input-wrapper"><i class="fa-regular fa-user"></i><input type="text" id="student-name" required placeholder="e.g. John Doe"></div><span class="error-text" id="error-name">Name is required</span></div>
+                <div class="form-group"><label for="student-email">Email Address</label><div class="input-wrapper"><i class="fa-regular fa-envelope"></i><input type="email" id="student-email" required placeholder="e.g. john@example.com"></div><span class="error-text" id="error-email">Valid email is required</span></div>
+                <div class="form-group"><label for="student-course">Course / Program</label><div class="input-wrapper"><i class="fa-solid fa-book-bookmark"></i><input type="text" id="student-course" required placeholder="e.g. Computer Science"></div><span class="error-text" id="error-course">Course is required</span></div>
+                <div class="form-group" id="create-login-toggle-group" style="display:flex;align-items:center;gap:0.5rem;">
+                    <input type="checkbox" id="student-create-login" checked style="width:auto;">
+                    <label for="student-create-login" style="margin:0;">Also create login access for this student</label>
+                </div>
+                <div id="student-login-fields">
+                    <div class="form-group"><label for="student-username">Username</label><div class="input-wrapper"><i class="fa-regular fa-id-badge"></i><input type="text" id="student-username" placeholder="auto-filled from name"></div></div>
+                    <div class="form-group"><label for="student-password">Initial Password</label><div class="input-wrapper"><i class="fa-solid fa-key"></i><input type="text" id="student-password" minlength="6" placeholder="Set a password to hand to them"></div></div>
+                </div>
+                <div class="modal-actions"><button type="button" class="btn btn-secondary" id="btn-cancel-modal">Cancel</button><button type="submit" class="btn btn-primary" id="btn-submit-modal">Save Student</button></div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Change Password Modal -->
+    <div class="modal-overlay" id="password-modal" style="display: none;" role="dialog" aria-modal="true">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h2 id="password-modal-title">Change Password</h2>
+                <button class="btn-close" id="btn-close-password-modal" aria-label="Close">&times;</button>
+            </div>
+            <p class="view-desc" id="password-modal-desc">For your security, please set a new password.</p>
+            <form id="password-form" novalidate>
+                <div class="form-group"><label for="current-password">Current Password</label><div class="input-wrapper"><i class="fa-solid fa-lock"></i><input type="password" id="current-password" required autocomplete="current-password"></div></div>
+                <div class="form-group"><label for="new-password">New Password</label><div class="input-wrapper"><i class="fa-solid fa-key"></i><input type="password" id="new-password" required minlength="6" autocomplete="new-password"></div></div>
+                <div class="form-group"><label for="confirm-password">Confirm New Password</label><div class="input-wrapper"><i class="fa-solid fa-key"></i><input type="password" id="confirm-password" required minlength="6" autocomplete="new-password"></div></div>
+                <div class="login-error-text" id="password-error-msg" role="alert">Passwords do not match</div>
+                <div class="modal-actions"><button type="button" class="btn btn-secondary" id="btn-cancel-password-modal">Cancel</button><button type="submit" class="btn btn-primary" id="btn-submit-password-modal">Update Password</button></div>
+            </form>
+        </div>
+    </div>
+
+    <div class="toast-container" id="toast-container" aria-live="polite"></div>
+
+    <script src="mock-data.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>
